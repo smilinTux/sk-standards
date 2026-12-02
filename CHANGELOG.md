@@ -29,6 +29,25 @@ The `0.1` in the seed commit's subject line was a label in prose, never a tag.
 
 ## [Unreleased]
 
+- 2026-12-02: `AGENT_INSTRUCTIONS_STANDARD`: `AGENTS.md` is the only agent instructions file
+  for every agent, host and repo. No `CLAUDE.md` at user level either (`~/.claude/CLAUDE.md`
+  and its `@~/AGENTS.md` shim are retired). New section 1.1: every host sets Claude Code's
+  built-in `cc-plugin-agents-md` option `instructionFiles` to `claude-md-and-agents-md`
+  (the default skips every `AGENTS.md`, the global one included, whenever a `CLAUDE.md`
+  exists up the tree), and work roots outside home (`/srv`, `/mnt`, `/tmp`) get an
+  `AGENTS.md` link from a systemd-tmpfiles entry, because the plugin walks up from the
+  working directory only. Repo `CLAUDE.md` files are folded in when the repo is next
+  touched. Host migration table and per-host checklist added.
+
+- 2026-12-02: `BACKUP_AND_RETENTION_STANDARD` section 6, endpoint backups (laptops and
+  workstations, Windows with WSL included): one bucket and scoped key per device,
+  client-side encryption, the device runs backup and `forget` only while `prune` runs on a
+  trusted server, a 30-day bucket version window so a compromised device cannot erase its
+  history, catch-up scheduling with a filesystem snapshot, a 36 h server-side staleness
+  alert, restricted secrets files, and a hash-compared restore test from another machine.
+  Reference implementation: skstacks `v1/ansible/optional/skbackup/clients/windows-wsl/`.
+  The compliance checklist moves to section 7 and gains the endpoint items.
+
 - 2026-11-26: README "Public sites" now states the full floor for `<name>-skworld-io` sites
   (house style, docs viewer, required diagram, social card and metadata) and two rules
   learned from skstacks.skworld.io going stale: facts on a site are generated from the
