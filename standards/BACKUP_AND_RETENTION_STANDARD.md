@@ -94,9 +94,100 @@ Backup and [housekeeping](https://github.com/smilinTux/skcapstone/blob/main/docs
 are inverses: housekeeping **prunes what you never read again**; backup
 **preserves what you can never regenerate**. A compliant node runs both.
 
+## 6. Endpoint backups (laptops and workstations)
+
+Laptops and workstations hold data that is on no server: whatever a person made
+on them. They are also the devices most likely to be lost, stolen, or
+compromised, and they are off, asleep or away when a schedule fires. The rules
+in sections 1 to 5 still apply; these are the endpoint-specific ones.
+
+Reference implementation: smilinTux/skstacks
+[`v1/ansible/optional/skbackup/clients/windows-wsl/`](https://github.com/smilinTux/skstacks/tree/main/v1/ansible/optional/skbackup/clients/windows-wsl)
+(restic, a Windows laptop together with its WSL distro, Backblaze B2 in
+production). It was distilled from a laptop whose drive failed with no copy
+anywhere else.
+
+### 6.1 One repository, one bucket, one key per device
+
+- Each device backs up to **its own bucket** (or equivalent isolated
+  repository), with an **access key scoped to that bucket only**, read and
+  write. Never the account's master key, never a key shared with servers or
+  other devices.
+- Why: a compromised laptop holds its key. Scoping means that key cannot read,
+  overwrite or delete any other device's or any server's backups.
+
+### 6.2 Encrypted on the device
+
+- Data is **encrypted client side before it leaves the device** (restic does
+  this by default). The bucket's own server-side encryption is defence in
+  depth, never the only layer.
+- The repository password is the only way to read the backups. It lives in a
+  **password manager** (ideally two people's), never only on the device it
+  protects, and is never printed, pasted, logged or committed (section 6.6).
+
+### 6.3 History the device cannot erase
+
+- The device runs **backup and `forget` only**. `forget` removes snapshot
+  records; the data stays until a `prune`.
+- **`prune` runs on a trusted server**, on its own schedule (monthly is
+  enough), never on the device.
+- The bucket's lifecycle **keeps deleted and hidden object versions for a
+  window (30 days baseline)**. A compromised device whose key deletes objects
+  directly still leaves them recoverable for that window. This costs storage
+  and is deliberate: for endpoints the undo window outweighs the cost.
+- Retention uses the GFS depths of section 1 through `forget`
+  (`--keep-daily 14 --keep-weekly 8 --keep-monthly 12`), per device part.
+
+### 6.4 Schedule for a machine that is not always on
+
+- Schedule with catch-up: a start missed while the device was asleep or off
+  runs as soon as it is back (Windows Task Scheduler `StartWhenAvailable`,
+  systemd `Persistent=true`). Allow battery.
+- Read open files from a **filesystem snapshot** where the OS has one (VSS on
+  Windows via `--use-fs-snapshot`), so mail stores, browser profiles and
+  databases copy consistently.
+- Skip what is regenerable (section 2): caches, temp, browser caches,
+  `node_modules`, virtual environments, and **VM or WSL disk images**, which
+  are single huge files that change every day.
+- **Windows with WSL is two parts, one repository.** The Windows profiles run
+  as SYSTEM (VSS needs it). WSL distros belong to the user and SYSTEM cannot
+  start them, so the WSL home runs as the logged-on user, daily and at logon.
+  The two parts use **distinct host names** (`<computer>` and
+  `<computer>-wsl`) so their snapshots and `forget` never mix.
+
+### 6.5 Staleness is alerted from outside
+
+- A device cannot report that it stopped backing up, so a **trusted server
+  checks the repository** on a schedule (hourly) and alerts when a device
+  part's newest snapshot is **older than 36 hours** (one missed day plus slack
+  for a device that was off overnight), is missing, or the repository cannot be
+  read. One alert thread per device part, resolved when backups resume.
+- The checking server holds its own copy of the credentials (section 6.6); the
+  device never talks to the alerting system.
+
+### 6.6 Secrets on the device and the server
+
+- The credentials (repository, password, key ID, key) live in one env file per
+  place, readable only by the account that runs the backup: on Windows a
+  folder under `C:\ProgramData` with inheritance removed and ACL **SYSTEM and
+  Administrators** only; on Linux and WSL **mode 600**; on the checking server
+  mode 600.
+- Scripts load the file into their own process and never echo it. Installers
+  never write secrets; the operator places the file from the password manager
+  and deletes the downloaded copy.
+
+### 6.7 Restore test is the proof
+
+- A device backup counts only after a **restore test**: restore a file and
+  **compare its hash** with the original. Repeat it from a machine that is not
+  the device (the checking server), because that is the machine you will have
+  when the device is gone.
+- A replacement device restores with nothing but restic, the env values from
+  the password manager, and network access.
+
 ---
 
-## 6. Per-repo / per-node compliance checklist
+## 7. Per-repo / per-node compliance checklist
 
 - [ ] Scheduled backup on a **GFS rotation** (4 tiers) with a **pruner** — not an
       unbounded pile.
@@ -110,3 +201,15 @@ are inverses: housekeeping **prunes what you never read again**; backup
 - [ ] `SOP.md` documents the **restore path incl. index rebuild** — and it's been
       tested at least once.
 - [ ] High-value state has **≥1 off-box copy**, encrypted at rest.
+
+Endpoints (section 6):
+
+- [ ] Own bucket and an access key scoped to it; no shared or master key on the device.
+- [ ] Encrypted client side; repository password in a password manager, not only on the device.
+- [ ] Device runs backup and `forget` only; `prune` runs on a trusted server; bucket keeps
+      deleted versions for at least 30 days.
+- [ ] Catch-up schedule, filesystem snapshot for open files, caches and disk images excluded;
+      on Windows with WSL, two parts with distinct host names.
+- [ ] Server-side staleness alert at 36 h (or a stated window).
+- [ ] Credentials file restricted (SYSTEM + Administrators, or mode 600), never echoed.
+- [ ] Restore test with a hash compare, done from another machine at least once.
