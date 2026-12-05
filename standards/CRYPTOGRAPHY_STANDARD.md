@@ -103,11 +103,11 @@ hybrid-vs-classical**, backed by the self-report. **No claim without evidence.**
 
 | Tier | Meaning |
 |---|---|
-| **T0 — Classical** | Asymmetric crypto is classical (X25519/Ed25519/RSA). Symmetric is AES-256/SHA-2. Most components today. |
-| **T1 — Agile** | Suite-ids on all containers + suite registry + backend ABC + self-report. No new algorithms yet. (Phase 0.) |
-| **T2 — Hybrid KEM** | Key exchange / key-wrap / at-rest use `HKDF(X25519 ‖ MLKEM768)`. HNDL neutralised. (Phase 1.) |
-| **T3 — Hybrid sig** | Signatures use ML-DSA-65 + Ed25519 (additive); root has an SLH-DSA option. (Phase 2.) |
-| **T4 — Transport closed** | Edge-to-origin TLS hybrid (OpenSSL 3.5+); residual classical legs (tailnet/media) documented. (Phase 3.) |
+| **T0: Classical** | Asymmetric crypto is classical (X25519/Ed25519/RSA). Symmetric is AES-256/SHA-2. Most components today. |
+| **T1: Agile** | Suite-ids on all containers + suite registry + backend ABC + self-report. No new algorithms yet. (Phase 0.) |
+| **T2: Hybrid KEM** | Key exchange / key-wrap / at-rest use `HKDF(X25519 ‖ MLKEM768)`. HNDL neutralised. (Phase 1.) |
+| **T3: Hybrid sig** | Signatures use ML-DSA-65 + Ed25519 (additive); root has an SLH-DSA option. (Phase 2.) |
+| **T4: Transport closed** | Edge-to-origin TLS hybrid (`X25519MLKEM768` pinned first: OpenSSL 3.5+, or Go 1.24+ such as Traefik v3.5+), verified per endpoint by a handshake self-report; residual classical legs (tailnet/media) documented. (Phase 3.) |
 
 **Minimal viable PQ posture = T1 + T2** (Phase 0 + 1). That unlocks the real claim
 and neutralises HNDL on everything we own.
@@ -134,6 +134,7 @@ and neutralises HNDL on everything we own.
 | **skcomms** | `docs/crypto-architecture.md` | SignedEnvelope sig, envelope payload wrap |
 | **capauth** | `docs/CRYPTO_SPEC.md` + quantum-resistance section | root identity, DID/challenge sig, OpenPGP composites |
 | **sksecurity** | `docs/QUANTUM_RESISTANCE.md` | crypto inventory + runtime self-report (claim evidence) |
+| **skstacks** (skfence, skfenceha) | `docs/PQC.md` | TLS key exchange at the Traefik edge (hybrid `X25519MLKEM768`); self-report `scripts/pqc-tls-check.sh` |
 
 **Epic:** `PQC-MIGRATION` (coord `e1d6ba2a`), tag `quantum-resistance` — runs
 alongside the comms-suite epic, side-tabbable.

@@ -191,6 +191,28 @@ fronts with **Caddy**; the **SKStacks** k3d/RKE2 cluster fronts with **Traefik**
 (it is already the cluster ingress, and label discovery means new Services route
 themselves).
 
+### 5a. Post-quantum TLS at the ingress (MUST)
+
+Whatever terminates TLS for the public `:443` is the one place that protects every
+service behind it against harvest-now-decrypt-later. Per
+[CRYPTOGRAPHY_STANDARD](./CRYPTOGRAPHY_STANDARD.md) tier T4:
+
+- The terminator MUST offer the hybrid **`X25519MLKEM768`** (X25519 + ML-KEM-768,
+  FIPS 203) **first**, and MUST keep classical groups (X25519, P-256) after it so
+  clients without ML-KEM still connect.
+- Pin the list in config rather than relying on a toolchain default, so dropping it
+  takes a reviewed diff. **Traefik** (v3.5+): `curvePreferences` in the TLS options;
+  SKStacks skfence and skfenceha do this by default (`TLS_CURVE_PREFERENCES`, see
+  skstacks `docs/PQC.md`). Every curve name must be one the running proxy knows, or
+  it rejects the whole TLS option.
+- **Verify after every deploy** with a real handshake, not the config: skstacks
+  `scripts/pqc-tls-check.sh <host>` reports the negotiated group and fails unless it is
+  a hybrid. Behind a tunnel or CDN, check the edge and, separately, the origin leg;
+  the edge being hybrid says nothing about the leg behind it.
+- Scope the claim to this surface: TLS key exchange is hybrid, certificates and
+  signatures are still classical, and anything past the proxy (overlay, mesh VPN) is a
+  separate leg.
+
 ---
 
 ## 6. SKStacks integration
