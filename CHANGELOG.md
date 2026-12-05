@@ -29,6 +29,14 @@ The `0.1` in the seed commit's subject line was a label in prose, never a tag.
 
 ## [Unreleased]
 
+- 2026-12-05: UNIFIED_INGRESS_STANDARD gains section 5a, post-quantum TLS at the ingress:
+  the TLS terminator offers `X25519MLKEM768` (FIPS 203 hybrid) first with classical
+  fallbacks, pins it in config, and is verified per endpoint by a handshake self-report
+  (skstacks `scripts/pqc-tls-check.sh`), edge and origin leg separately.
+  CRYPTOGRAPHY_STANDARD: T4 now names the Go 1.24+ path (Traefik v3.5+) beside OpenSSL 3.5+
+  and requires that self-report; the component table lists skstacks (skfence, skfenceha);
+  the tier labels lose their em dashes.
+
 - 2026-11-26: README "Public sites" now states the full floor for `<name>-skworld-io` sites
   (house style, docs viewer, required diagram, social card and metadata) and two rules
   learned from skstacks.skworld.io going stale: facts on a site are generated from the
